@@ -350,6 +350,22 @@
   .lc__pts { font-family: var(--font-mono); font-size: 1.7rem; font-weight: 700; letter-spacing: -.02em; }
   .lc__note { font-size: .84rem; color: var(--muted); margin-top: 2px; }
   .lc__hint { font-size: .86rem; color: var(--muted); margin-top: 14px; max-width: 760px; }
+
+  /* ===== MCTS 单步演示 ===== */
+  .st-panel { margin-top: 24px; }
+  .st-wrap { display: grid; grid-template-columns: 232px 1fr; gap: 22px; align-items: start; }
+  .st-side { display: grid; gap: 8px; align-content: start; }
+  .ststep {
+    display: flex; gap: 10px; align-items: baseline;
+    border: 1px solid var(--rule); border-radius: 9px; padding: 9px 12px;
+    background: var(--bg); font-size: .86rem; color: var(--muted);
+    transition: border-color .2s ease, background .2s ease;
+  }
+  .ststep b { font-family: var(--font-mono); font-size: .74rem; color: var(--ink-soft); flex: none; }
+  .ststep.on { border-color: var(--accent); background: rgba(59,91,255,.06); color: var(--ink-soft); }
+  .ststep.on b { color: var(--accent); }
+  .st-actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  @media (max-width: 720px) { .st-wrap { grid-template-columns: 1fr; } }
   .board { position: relative; }
   .board canvas.xray { position: absolute; left: 8px; top: 8px; pointer-events: none; z-index: 4; }
 
@@ -1023,6 +1039,26 @@
           <div>
             <h3>回传：把结果沿着走过的路径传回去</h3>
             <p>模拟出结果之后，从新节点一路回到根，每个经过的节点访问次数加一；如果这一局是「走这一步的一方」赢的，胜场也加一。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel st-panel">
+        <div class="panel__head"><h3>一次模拟，四步走完</h3><span id="st-count">空棋盘 · 黑先 · 第 0 次</span></div>
+        <div class="st-wrap">
+          <div>
+            <div class="board board--sm" id="board-mcstep"></div>
+            <p class="panel__note" id="st-note">这个小棋盘只跑一次模拟，把四步拆开看。下面的「跑一次」会连着跑几百到几千次。</p>
+          </div>
+          <div class="st-side">
+            <div class="ststep" id="st-s1"><b>① 选择</b><span>从根往下，按 UCB1 挑一条路</span></div>
+            <div class="ststep" id="st-s2"><b>② 扩展</b><span>给走到的节点加一个新子节点</span></div>
+            <div class="ststep" id="st-s3"><b>③ 模拟</b><span>从新局面随机下到终局</span></div>
+            <div class="ststep" id="st-s4"><b>④ 回传</b><span>把胜负沿路径加回去</span></div>
+            <div class="st-actions">
+              <button class="btn btn--primary btn--sm" id="st-run" type="button">走一次模拟</button>
+              <button class="btn btn--sm" id="st-reset" type="button">清空重来</button>
+            </div>
           </div>
         </div>
       </div>
@@ -2320,6 +2356,149 @@ const best = root.children.reduce((a, b) =&gt; b.n &gt; a.n ? b : a);</code></pr
   });
   byId('mc-iters').addEventListener('change', runMCTS);
   byId('mc-pos').addEventListener('change', runMCTS);
+
+  /* ================= 07 单次模拟四步 ================= */
+  var stBoard = new Board(byId('board-mcstep'), null);
+  var stRoot = null, stTimers = [], stRuns = 0;
+
+  function stSetStep(n, text, on) {
+    var el = byId('st-s' + n);
+    el.lastElementChild.textContent = text;
+    el.classList.toggle('on', !!on);
+  }
+
+  function stReset() {
+    stTimers.forEach(clearTimeout);
+    stTimers = [];
+    stRuns = 0;
+    var s0 = new Int8Array(25);
+    stRoot = {
+      s: s0, toMove: BLACK, mover: 0, winner: 0, parent: null,
+      move: -1, children: [], untried: empties(s0), n: 0, w: 0
+    };
+    stBoard.render(s0, {});
+    byId('st-count').textContent = '空棋盘 · 黑先 · 第 0 次';
+    byId('st-run').disabled = false;
+    stSetStep(1, '从根往下，按 UCB1 挑一条路', false);
+    stSetStep(2, '给走到的节点加一个新子节点', false);
+    stSetStep(3, '从新局面随机下到终局', false);
+    stSetStep(4, '把胜负沿路径加回去', false);
+    byId('st-note').textContent = '这个小棋盘只跑一次模拟，把四步拆开看。下面的「跑一次」会连着跑几百到几千次。';
+  }
+
+  function stOne() {
+    var n = stRoot, path = [];
+    while (n.untried.length === 0 && n.children.length) {
+      var logN = Math.log(n.n + 1), pick = n.children[0], pv = -Infinity;
+      for (var i = 0; i < n.children.length; i++) {
+        var v = ucbValue(n.children[i], logN);
+        if (v > pv) { pv = v; pick = n.children[i]; }
+      }
+      n = pick;
+      path.push({ m: n.move, p: n.mover });
+    }
+
+    var added = null;
+    if (n.untried.length) {
+      var k = (Math.random() * n.untried.length) | 0;
+      var m = n.untried.splice(k, 1)[0];
+      var s2 = n.s.slice();
+      s2[m] = n.toMove;
+      var win = isWinAt(s2, m, n.toMove) ? n.toMove : 0;
+      added = {
+        s: s2, toMove: 3 - n.toMove, mover: n.toMove, winner: win, parent: n,
+        move: m, children: [], untried: win ? [] : empties(s2), n: 0, w: 0
+      };
+      n.children.push(added);
+      n = added;
+    }
+
+    var seq = [], player = n.toMove, winner = n.winner;
+    if (!winner) {
+      var board = n.s.slice();
+      for (var ply = 0; ply < 25; ply++) {
+        var e = empties(board);
+        if (!e.length) break;
+        var mm = e[(Math.random() * e.length) | 0];
+        board[mm] = player;
+        seq.push({ m: mm, p: player });
+        if (isWinAt(board, mm, player)) { winner = player; break; }
+        player = 3 - player;
+      }
+    }
+
+    var ups = 0;
+    for (var node = n; node && node.parent; node = node.parent) {
+      node.n++;
+      if (winner !== 0 && winner === node.mover) node.w++;
+      ups++;
+    }
+    stRoot.n++;
+
+    return {
+      path: path,
+      added: added,
+      seq: seq,
+      winner: winner,
+      last: seq.length ? seq[seq.length - 1].m : (added ? added.move : -1),
+      ups: ups
+    };
+  }
+
+  function stRun() {
+    if (byId('st-run').disabled) return;
+    byId('st-run').disabled = true;
+    stTimers.forEach(clearTimeout);
+    stTimers = [];
+
+    var rec = stOne();
+    stRuns++;
+
+    var pathTxt = rec.path.length
+      ? '根 → ' + rec.path.map(function (d) { return posShort(d.m); }).join(' → ')
+      : '根节点还有没试过的着法，不走子节点';
+    stSetStep(1, pathTxt, true);
+    stSetStep(2, rec.added ? '新增节点 ' + posShort(rec.added.move) : '走到叶子且没有可扩展的着法', true);
+    stSetStep(3, '准备随机落子', false);
+    stSetStep(4, '等模拟结果', false);
+
+    var steps = rec.path.slice();
+    if (rec.added) steps.push({ m: rec.added.move, p: rec.added.mover });
+    steps = steps.concat(rec.seq);
+
+    var cur = new Int8Array(25), i = 0;
+    var finalState = null;
+
+    function frame() {
+      if (i >= steps.length) {
+        var line = rec.winner ? winLineOf(cur, rec.winner) : null;
+        stBoard.render(cur, { win: line, last: rec.last });
+        var who = rec.winner === BLACK ? '黑' : rec.winner === WHITE ? '白' : null;
+        stSetStep(3, who ? '随机走了 ' + rec.seq.length + ' 手，' + who + '棋连成四个' : '下满棋盘，平局', true);
+        stSetStep(4, '路径上 ' + rec.ups + ' 个节点各加一次访问', true);
+        byId('st-count').textContent = '空棋盘 · 黑先 · 第 ' + stRuns + ' 次';
+        byId('st-note').textContent = who ? '棋盘上从空盘一路下到了终局，亮起来的是最后连成的那四个。' : '棋盘已经下满，没有分出胜负。';
+        byId('st-run').disabled = false;
+        return;
+      }
+      var d = steps[i];
+      cur[d.m] = d.p;
+      stBoard.render(cur, { last: d.m, win: null });
+      if (i === rec.path.length + (rec.added ? 1 : 0) - 1) {
+        stSetStep(3, '随机走了 ' + rec.seq.length + ' 手，看谁连成四个', true);
+      }
+      i++;
+      stTimers.push(setTimeout(frame, 62));
+    }
+
+    frame();
+  }
+
+  if (byId('board-mcstep')) {
+    stReset();
+    byId('st-run').addEventListener('click', stRun);
+    byId('st-reset').addEventListener('click', stReset);
+  }
 
   /* ================= 网络示意图 ================= */
   (function () {
