@@ -248,6 +248,13 @@
     color: var(--ink); background: rgba(255,255,255,.7); padding: 0 2px; border-radius: 3px;
   }
   .lbl:empty { display: none; }
+  .badge {
+    position: absolute; top: 3px; left: 3px; z-index: 3;
+    font-family: var(--font-mono); font-size: .56rem; font-weight: 700; line-height: 1.55;
+    min-width: 15px; text-align: center; color: var(--accent);
+    background: #fff; border: 1px solid rgba(59,91,255,.35); border-radius: 4px; padding: 0 2px;
+  }
+  .badge:empty { display: none; }
   .lbl--best { background: var(--accent); color: #fff; font-weight: 700; }
 
   /* ===== Stats / bars ===== */
@@ -257,7 +264,7 @@
   .stat__v { font-family: var(--font-mono); font-size: .98rem; font-weight: 700; margin-top: 2px; }
   .stat__v small { font-weight: 400; font-size: .64rem; color: var(--muted); margin-left: 2px; }
   .bars { display: grid; gap: 7px; margin-top: 4px; }
-  .bar-row { display: grid; grid-template-columns: 30px 1fr 74px; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: .72rem; color: var(--muted); }
+  .bar-row { display: grid; grid-template-columns: 58px 1fr 64px; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: .72rem; color: var(--muted); }
   .bar-track { height: 8px; background: var(--bg2); border-radius: 4px; overflow: hidden; }
   .bar-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width .45s cubic-bezier(.3,.7,.4,1); }
   .bar-fill--warm { background: var(--accent2); }
@@ -284,14 +291,14 @@
   /* ===== 回传演示 ===== */
   .rounds { display: grid; gap: 9px; margin-top: 22px; }
   .round {
-    display: grid; grid-template-columns: 96px 1fr 150px; gap: 6px 16px; align-items: center;
+    display: grid; grid-template-columns: 150px 1fr 132px; gap: 6px 16px; align-items: center;
     background: var(--bg); border: 1px solid var(--rule); border-radius: 12px;
     padding: 12px 16px;
     transition: opacity .4s ease, transform .4s ease, border-color .3s ease, background .3s ease;
   }
   .anim .round { opacity: 0; transform: translateY(8px); }
   .anim .round.on { opacity: 1; transform: none; }
-  .round.pick { border-color: rgba(59,91,255,.4); background: rgba(59,91,255,.06); }
+  .round.pick { border-color: var(--rule); background: var(--bg); }
   .round.done { border-color: var(--rule); background: var(--bg); }
   .round.win { border-color: rgba(31,122,92,.5); background: rgba(31,122,92,.07); }
   .round__me { font-family: var(--font-mono); font-size: .84rem; font-weight: 700; color: var(--accent); }
@@ -643,25 +650,9 @@
         <button class="btn btn--sm" id="mm-replay" type="button">重放</button>
       </div>
 
-      <div class="rounds" id="mm-rounds">
-        <div class="round">
-          <span class="round__me">白走 A</span>
-          <span class="round__opp">算完两回合，对手能压到 <em>100</em> 或 <em>60</em></span>
-          <span class="round__pick">对手取小 → 60</span>
-        </div>
-        <div class="round">
-          <span class="round__me">白走 B</span>
-          <span class="round__opp">对手能压到 <em>40</em> 或 <em>90</em></span>
-          <span class="round__pick">对手取小 → 40</span>
-        </div>
-        <div class="round">
-          <span class="round__me">白走 C</span>
-          <span class="round__opp">对手能压到 <em>80</em> 或 <em>70</em></span>
-          <span class="round__pick">对手取小 → 70</span>
-        </div>
-      </div>
-      <p class="rounds__final" id="mm-final">回到我这一层取最大 → 走 C，能保证 70 分。自己这层取大、对手那层取小，一层层往回传，就是极小极大。</p>
-      <p class="panel__note">上面这些 100、60、40 是编出来的示意值。实际运行时，最底层的分数由第 04 节那个评估函数给出：把局面折算成一个合计分，再一层层往回取大取小。</p>
+      <div class="rounds" id="mm-rounds"></div>
+      <p class="rounds__final" id="mm-final">—</p>
+      <p class="panel__note">下面这块棋盘是同一个局面的全貌：25 个空点各算一次，前五名的分数写在格子上，前三名另标了序号。分数越高，说明这一手之后你越占优。</p>
 
       <div class="controls">
         <div class="ctl-group">
@@ -702,7 +693,7 @@
           <div class="stats">
             <div class="stat"><p class="stat__k">访问节点</p><p class="stat__v" id="mm-nodes">—</p></div>
             <div class="stat"><p class="stat__k">评估调用</p><p class="stat__v" id="mm-evals">—</p></div>
-            <div class="stat"><p class="stat__k">剪枝跳过</p><p class="stat__v" id="mm-pruned">—</p></div>
+            <div class="stat"><p class="stat__k">省下的节点</p><p class="stat__v" id="mm-pruned">—</p></div>
             <div class="stat"><p class="stat__k">最高分</p><p class="stat__v" id="mm-score">—</p></div>
           </div>
           <div class="panel__head" style="margin-top:18px"><h3>候选着法 · 前五</h3><span>分数越高对搜索方越有利</span></div>
@@ -1561,7 +1552,7 @@ const best = root.children.reduce((a, b) =&gt; b.n &gt; a.n ? b : a);</code></pr
       b.type = 'button';
       b.className = 'cell';
       b.setAttribute('aria-label', posName(i));
-      b.innerHTML = '<span class="ghost"></span><span class="heat"></span><span class="stone"></span><span class="lbl"></span>';
+      b.innerHTML = '<span class="ghost"></span><span class="heat"></span><span class="stone"></span><span class="lbl"></span><span class="badge"></span>';
       el.appendChild(b);
       this.cells.push(b);
     }
@@ -1585,6 +1576,12 @@ const best = root.children.reduce((a, b) =&gt; b.n &gt; a.n ? b : a);</code></pr
       stone.className = cls;
 
       var lbl = c.querySelector('.lbl');
+      var bd = c.querySelector('.badge');
+      if (cfg.badge && cfg.badge[i]) {
+        bd.textContent = cfg.badge[i];
+      } else {
+        bd.textContent = '';
+      }
       if (cfg.label && cfg.label[i] != null && cfg.label[i] !== '') {
         lbl.textContent = cfg.label[i];
         lbl.className = 'lbl' + (cfg.best === i ? ' lbl--best' : '');
@@ -1614,16 +1611,40 @@ const best = root.children.reduce((a, b) =&gt; b.n &gt; a.n ? b : a);</code></pr
     renderMM();
   });
 
+  /* 某个候选之后，对手最强的一步 */
+  function bestReply(s, move, me, depth, opt) {
+    if (depth <= 1) return null;
+    var s2 = s.slice();
+    s2[move] = me;
+    var opp = 3 - me, best = INF, bm = -1, st = newStats();
+    opt.rootDepth = depth;
+    var moves = genMoves(s2, opp);
+    for (var j = 0; j < moves.length; j++) {
+      var k = moves[j];
+      s2[k] = opp;
+      var v;
+      if (isWinAt(s2, k, opp)) v = -(WINV - 1);
+      else if (depth - 2 <= 0) { st.evals++; v = evaluate(s2, me, opt.mode, opt.dw); }
+      else v = nodeSearch(s2, depth - 2, -INF, INF, me, me, opt, st);
+      s2[k] = EMPTY;
+      if (v < best) { best = v; bm = k; }
+    }
+    return bm >= 0 ? { move: bm, score: best } : null;
+  }
+
   function renderMM() {
     var side = parseInt(byId('mm-side').value, 10);
     var depth = parseInt(byId('mm-depth').value, 10);
     var res = searchRoot(mmState, depth, side, { prune: true, mode: 'pattern', dw: 1 });
 
-    var labels = [], i;
-    for (i = 0; i < 25; i++) labels[i] = '';
-    res.results.forEach(function (r) { labels[r.move] = fmtScore(r.score); });
+    var labels = [], badges = [], i;
+    for (i = 0; i < 25; i++) { labels[i] = ''; badges[i] = ''; }
+    var sorted = res.results.slice().sort(function (a, b) { return b.score - a.score; });
+    var top5 = sorted.slice(0, 5), top3 = sorted.slice(0, 3);
+    top5.forEach(function (r) { labels[r.move] = fmtScore(r.score); });
+    top3.forEach(function (r, k) { badges[r.move] = String(k + 1); });
 
-    mmBoard.render(mmState, { label: labels, best: res.move, clickable: true });
+    mmBoard.render(mmState, { label: labels, badge: badges, best: res.move, clickable: true });
 
     byId('mm-nodes').textContent = fmtNum(res.stats.nodes);
     byId('mm-evals').textContent = fmtNum(res.stats.evals);
@@ -1631,18 +1652,44 @@ const best = root.children.reduce((a, b) =&gt; b.n &gt; a.n ? b : a);</code></pr
     byId('mm-score').textContent = fmtScore(res.best);
     byId('mm-time').textContent = '深度 ' + depth + ' · ' + fmtMs(res.ms);
 
-    var sorted = res.results.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 5);
     if (!sorted.length) {
       byId('mm-bars').innerHTML = '';
+      byId('mm-rounds').innerHTML = '';
       byId('mm-note').textContent = '棋盘已满，没有可下的点了。';
       return;
     }
-    var hi = sorted[0].score, lo = sorted[sorted.length - 1].score;
+
+    var opt = { prune: true, mode: 'pattern', dw: 1 };
+    var rowsHtml = '';
+    top3.forEach(function (r, k) {
+      var rep = null, wins = false;
+      if (depth > 1) {
+        var probe = mmState.slice();
+        probe[r.move] = side;
+        wins = isWinAt(probe, r.move, side);
+        if (!wins) rep = bestReply(mmState, r.move, side, depth, opt);
+      }
+      var val = rep ? rep.score : r.score;
+      var oppTxt;
+      if (wins) oppTxt = '这一手直接连成四个，对手没有回应的机会';
+      else if (rep) oppTxt = '对手最强应对 ' + posShort(rep.move) + ' → <em>' + fmtScore(rep.score) + '</em>';
+      else oppTxt = '深度 1，没有应手，直接评估 <em>' + fmtScore(r.score) + '</em>';
+      rowsHtml += '<div class="round' + (k === 0 ? ' win' : '') + '">' +
+        '<span class="round__me">第 ' + (k + 1) + ' 名 · ' + (side === BLACK ? '黑' : '白') + '走 ' + posShort(r.move) + '</span>' +
+        '<span class="round__opp">' + oppTxt + '</span>' +
+        '<span class="round__pick">取小 → ' + fmtScore(val) + '</span></div>';
+    });
+    byId('mm-rounds').innerHTML = rowsHtml;
+    byId('mm-final').textContent = '取最大 → 走 ' + posShort(res.move) + '（' + fmtScore(res.best) +
+      ' 分）。自己这层挑大的，对手那层挑小的，一路往回传，就是极小极大。';
+    replayRounds(false);
+
+    var hi = top5[0].score, lo = top5[top5.length - 1].score;
     var html = '';
-    sorted.forEach(function (r) {
+    top5.forEach(function (r, k) {
       var t = hi === lo ? 0.6 : (r.score - lo) / (hi - lo);
       t = Math.max(0.06, Math.min(1, t));
-      html += '<div class="bar-row"><span>' + posShort(r.move) + '</span>' +
+      html += '<div class="bar-row"><span>' + (k + 1) + ' · ' + posShort(r.move) + '</span>' +
         '<div class="bar-track"><div class="bar-fill" style="width:' + (t * 100).toFixed(0) + '%"></div></div>' +
         '<span style="text-align:right">' + fmtScore(r.score) + '</span></div>';
     });
@@ -1654,6 +1701,30 @@ const best = root.children.reduce((a, b) =&gt; b.n &gt; a.n ? b : a);</code></pr
     else if (res.best <= -(WINV - 200)) note += '所有着法都会被对手连成四子，这个局面已经守不住了。';
     byId('mm-note').textContent = note;
   }
+
+  function replayRounds(animate) {
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#mm-rounds .round'));
+    if (!rows.length) return;
+    var finalEl = byId('mm-final');
+    document.documentElement.classList.add('anim');
+    rows.forEach(function (r) { r.classList.remove('on', 'pick', 'win', 'done'); });
+    finalEl.classList.remove('on');
+    if (!animate) {
+      rows.forEach(function (r) { r.classList.add('on', 'pick'); });
+      rows[0].classList.add('win');
+      finalEl.classList.add('on');
+      return;
+    }
+    rows.forEach(function (r, k) {
+      setTimeout(function () { r.classList.add('on'); }, 40 + k * 260);
+      setTimeout(function () { r.classList.add('pick'); }, 40 + k * 260 + 200);
+    });
+    setTimeout(function () {
+      rows[0].classList.add('win');
+      finalEl.classList.add('on');
+    }, 40 + rows.length * 260 + 140);
+  }
+  byId('mm-replay').addEventListener('click', function () { replayRounds(true); });
 
   byId('mm-side').addEventListener('change', renderMM);
   byId('mm-depth').addEventListener('change', renderMM);
@@ -2439,40 +2510,6 @@ const best = root.children.reduce((a, b) =&gt; b.n &gt; a.n ? b : a);</code></pr
       }, { threshold: 0.3 });
       io.observe(el);
     }
-  })();
-
-  /* ================= 03 极小极大回传演示 ================= */
-  (function () {
-    var rows = Array.prototype.slice.call(document.querySelectorAll('#mm-rounds .round'));
-    if (!rows.length) return;
-    var finalEl = byId('mm-final');
-    var timers = [];
-    document.documentElement.classList.add('anim');
-    function clearAll() { timers.forEach(clearTimeout); timers = []; }
-    function play() {
-      clearAll();
-      rows.forEach(function (r) { r.classList.remove('on', 'pick', 'win', 'done'); });
-      finalEl.classList.remove('on');
-      rows.forEach(function (r, k) {
-        timers.push(setTimeout(function () { r.classList.add('on'); }, 220 + k * 780));
-        timers.push(setTimeout(function () { r.classList.add('pick'); }, 220 + k * 780 + 460));
-      });
-      timers.push(setTimeout(function () {
-        rows[2].classList.add('win');
-        finalEl.classList.add('on');
-      }, 220 + rows.length * 780 + 260));
-      timers.push(setTimeout(function () {
-        rows[0].classList.add('done');
-        rows[1].classList.add('done');
-      }, 220 + rows.length * 780 + 620));
-    }
-    byId('mm-replay').addEventListener('click', play);
-    if ('IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (en) { if (en.isIntersecting) { play(); io.disconnect(); } });
-      }, { threshold: 0.4 });
-      io.observe(byId('mm-rounds'));
-    } else { play(); }
   })();
 
   /* ================= 04 逐条扫描线段 ================= */
