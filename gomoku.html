@@ -259,7 +259,7 @@
   .bars { display: grid; gap: 7px; margin-top: 4px; }
   .bar-row { display: grid; grid-template-columns: 30px 1fr 74px; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: .72rem; color: var(--muted); }
   .bar-track { height: 8px; background: var(--bg2); border-radius: 4px; overflow: hidden; }
-  .bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width .45s cubic-bezier(.3,.7,.4,1); }
   .bar-fill--warm { background: var(--accent2); }
 
   /* ===== Try list ===== */
@@ -320,7 +320,29 @@
   .legend i { width: 18px; height: 4px; border-radius: 2px; background: var(--rule-strong); display: block; }
   .legend li.on i { background: var(--accent); }
 
-  /* ===== 棋盘覆盖层 ===== */
+  /* ===== 线段计分演示 ===== */
+  .sum-box { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); }
+  .sum-box__k { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .06em; color: var(--muted); }
+  .sum-line { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 700; margin-top: 4px; letter-spacing: .01em; }
+
+  .lc { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; margin-top: 6px; }
+  .lc__row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; width: 236px; flex: none; }
+  .lc__cell {
+    aspect-ratio: 1; border-radius: 7px; background: var(--board-bg);
+    display: grid; place-items: center;
+  }
+  .lc__cell i {
+    width: 74%; height: 74%; border-radius: 50%; display: block;
+    opacity: 0; transform: scale(.4);
+    transition: opacity .25s ease, transform .25s cubic-bezier(.3,1.5,.5,1);
+  }
+  .lc__cell.on i { opacity: 1; transform: none; }
+  .lc__cell i.w { background: #fff; box-shadow: inset -1px -2px 4px rgba(0,0,0,.16), 0 1px 2px rgba(0,0,0,.18); }
+  .lc__cell i.b { background: #22262E; box-shadow: inset -1px -2px 4px rgba(255,255,255,.14), 0 1px 2px rgba(0,0,0,.3); }
+  .lc__out { min-width: 190px; }
+  .lc__pts { font-family: var(--font-mono); font-size: 1.7rem; font-weight: 700; letter-spacing: -.02em; }
+  .lc__note { font-size: .84rem; color: var(--muted); margin-top: 2px; }
+  .lc__hint { font-size: .86rem; color: var(--muted); margin-top: 14px; max-width: 760px; }
   .board { position: relative; }
   .board canvas.xray { position: absolute; left: 8px; top: 8px; pointer-events: none; z-index: 4; }
 
@@ -639,6 +661,7 @@
         </div>
       </div>
       <p class="rounds__final" id="mm-final">回到我这一层取最大 → 走 C，能保证 70 分。自己这层取大、对手那层取小，一层层往回传，就是极小极大。</p>
+      <p class="panel__note">上面这些 100、60、40 是编出来的示意值。实际运行时，最底层的分数由第 04 节那个评估函数给出：把局面折算成一个合计分，再一层层往回取大取小。</p>
 
       <div class="controls">
         <div class="ctl-group">
@@ -685,6 +708,7 @@
           <div class="panel__head" style="margin-top:18px"><h3>候选着法 · 前五</h3><span>分数越高对搜索方越有利</span></div>
           <div class="bars" id="mm-bars"></div>
           <p class="panel__note" id="mm-note">示例局面里黑棋已经有三个连在一起，白棋只有堵在第四格，否则下一步就输了。</p>
+          <p class="panel__note">「最高分」是搜完之后根节点拿到的值：叶子先算评估分，再按层取大取小往回传，传回根就是它。它和候选榜上第一名的分是同一个数。</p>
         </div>
       </div>
 
@@ -757,7 +781,13 @@
             <div class="stat"><p class="stat__k">合计</p><p class="stat__v" id="ev-total">—</p></div>
           </div>
 
-          <div class="table-wrap" style="margin-top:16px">
+          <div class="sum-box">
+            <p class="sum-box__k">进攻 + 防守 + 中心 = 合计</p>
+            <p class="sum-line" id="ev-sum">—</p>
+          </div>
+
+          <p class="sum-box__k" style="margin-top:18px">一条线段的分值</p>
+          <div class="table-wrap" style="margin-top:6px">
             <table>
               <thead><tr><th>窗口情况</th><th>分值</th><th>说明</th></tr></thead>
               <tbody>
@@ -773,6 +803,23 @@
 
           <p class="panel__note" id="ev-note">把防守系数拉低，再点一下黑棋已经连了三个的那条线，看合计怎么变。</p>
         </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <div class="panel__head"><h3>一条线，五种情况</h3><span id="lc-step">白 1 子</span></div>
+        <div class="lc">
+          <div class="lc__row" id="lc-row">
+            <div class="lc__cell"><i></i></div>
+            <div class="lc__cell"><i></i></div>
+            <div class="lc__cell"><i></i></div>
+            <div class="lc__cell"><i></i></div>
+          </div>
+          <div class="lc__out">
+            <p class="lc__pts" id="lc-pts">+1</p>
+            <p class="lc__note" id="lc-note">只剩白子的线，白 1 子给 1 分。</p>
+          </div>
+        </div>
+        <p class="lc__hint">2 子 10 分、3 子 100 分：离赢少一步，分值就跳一个数量级，搜索才会先去堵三子而不是去数一子。对手的线更贵，因为这一手不堵，下一手就结束了。</p>
       </div>
 
       <div class="qa-grid">
@@ -1643,6 +1690,12 @@ const best = root.children.reduce((a, b) =&gt; b.n &gt; a.n ? b : a);</code></pr
     el.textContent = (total > 0 ? '+' : '') + total;
     el.className = 'stat__v ' + (total > 0 ? 'pos' : total < 0 ? 'neg' : '');
 
+    var s4 = (total < 0 ? '−' : total > 0 ? '+' : '') + Math.abs(total);
+    byId('ev-sum').textContent = p.atk +
+      (p.def < 0 ? ' − ' : ' + ') + Math.abs(p.def) +
+      (p.cen < 0 ? ' − ' : ' + ') + Math.abs(p.cen) +
+      ' = ' + s4;
+
     evBoard.render(evState, { clickable: true });
 
     var black = 0, white = 0;
@@ -1668,6 +1721,35 @@ const best = root.children.reduce((a, b) =&gt; b.n &gt; a.n ? b : a);</code></pr
       });
     });
   });
+
+  /* ================= 04 线段演示 ================= */
+  (function () {
+    var row = byId('lc-row');
+    if (!row) return;
+    var cells = Array.prototype.slice.call(row.children);
+    var pts = byId('lc-pts'), note = byId('lc-note'), stepEl = byId('lc-step');
+    var states = [
+      { n: 1, side: 'w', pts: '+1', step: '白 1 子', note: '只剩白子的线，白 1 子给 1 分。' },
+      { n: 2, side: 'w', pts: '+10', step: '白 2 子', note: '两子同线，离连成四个少两步，给 10 分。' },
+      { n: 3, side: 'w', pts: '+100', step: '白 3 子', note: '三子一线，下一手就赢，给 100 分。' },
+      { n: 4, side: 'w', pts: '胜', step: '白 4 子', note: '连成四个，棋局结束，不用再打分。' },
+      { n: 3, side: 'b', pts: '−120', step: '黑 3 子', note: '对手三子，不堵就输，扣 120 再乘防守系数。' }
+    ];
+    var k = 0;
+    function draw() {
+      var st = states[k];
+      for (var i = 0; i < cells.length; i++) {
+        cells[i].children[0].className = i < st.n ? st.side : '';
+        cells[i].classList.toggle('on', i < st.n);
+      }
+      pts.textContent = st.pts;
+      pts.className = 'lc__pts ' + (st.side === 'b' ? 'neg' : 'pos');
+      note.textContent = st.note;
+      stepEl.textContent = st.step;
+    }
+    draw();
+    setInterval(function () { k = (k + 1) % states.length; draw(); }, 1400);
+  })();
 
   /* ================= 05 剪枝 ================= */
   var prState = PRESET.slice();
