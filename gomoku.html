@@ -435,6 +435,25 @@
   pre .k { color: #9DB8FF; }
 
   /* ===== Closing / footer ===== */
+  /* ===== 路线图 ===== */
+  .road { display: flex; align-items: stretch; gap: 6px; margin-top: 4px; }
+  .road__item {
+    flex: 1 1 0; min-width: 0; display: block; text-decoration: none;
+    background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: 16px 15px 14px;
+    transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+  }
+  .road__item:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 14px 26px -22px rgba(20,22,27,.5); }
+  .road__n { font-family: var(--font-mono); font-size: .64rem; letter-spacing: .12em; font-weight: 700; color: var(--accent); }
+  .road__item b { display: block; margin-top: 7px; font-size: .95rem; line-height: 1.4; }
+  .road__item p { font-size: .8rem; color: var(--muted); margin-top: 7px; line-height: 1.6; }
+  .road__item em { display: block; margin-top: 9px; font-style: normal; font-family: var(--font-mono); font-size: .68rem; color: var(--accent2); line-height: 1.5; }
+  .road__arrow { flex: none; align-self: center; font-family: var(--font-mono); color: var(--rule-strong); font-size: 1rem; }
+  @media (max-width: 900px) {
+    .road { flex-direction: column; }
+    .road__arrow { transform: rotate(90deg); }
+  }
+
   .closing { background: var(--deep); color: rgba(242,240,234,.84); border-radius: var(--radius); padding: 28px 26px; margin-top: 36px; }
   .closing h3 { color: var(--on-deep); font-size: 1.2rem; margin-top: 8px; }
   .closing p { margin-top: 12px; max-width: 780px; font-size: .92rem; }
@@ -494,7 +513,7 @@
   <div class="wrap hero__inner">
     <p class="hero__kicker">Homework 03 · 第三次作业 / 第 32 节</p>
     <h1 class="hero__title">电脑怎么下棋：从极小极大到 MCTS</h1>
-    <p class="hero__lead">教材第 32 章用围棋讲搜索。围棋太大，浏览器里算不完。这页把棋盘换成 5×5 连四，规则一样是轮流落子、连成四个就赢，规模缩到能一秒内算完，于是极小极大、评估函数、Alpha-Beta 剪枝、蒙特卡洛树搜索都能真的跑起来。页面上的节点数、剪枝数、胜率都是点一下现算的。</p>
+    <p class="hero__lead">教材第 32 章用围棋讲搜索。围棋太大，浏览器里算不完。这页把棋盘换成 5×5 连四，规则一样是轮流落子、连成四个就赢，规模缩到能一秒内算完，于是极小极大、评估函数、Alpha-Beta 剪枝、蒙特卡洛树搜索都能真的跑起来。四个方法连起来看，是一条被规模逼出来的路：每算不完一次，就换一种算得完、但不那么精确的办法。</p>
     <div class="hero__meta">
       <span class="chip chip--dark">5 × 5 棋盘</span>
       <span class="chip chip--dark">连四获胜</span>
@@ -517,7 +536,7 @@
       <a href="#prune">剪枝</a>
       <a href="#play">对弈</a>
       <a href="#mcts">MCTS</a>
-      <a href="#code">代码</a>
+      <a href="#conclusion">结论</a>
       <a href="./index.html">← 作业列表</a>
     </div>
     <div class="tone-switch" role="group" aria-label="解释版本">
@@ -1176,103 +1195,61 @@
   </section>
 
   <!-- 08 -->
-  <section class="section" id="code">
+  <section class="section" id="conclusion">
     <div class="wrap">
       <div class="section__head">
-        <p class="eyebrow">08 / 代码</p>
-        <h2>这页真正跑起来的三段代码</h2>
-        <p>下面三段和页面里执行的是同一套逻辑，去掉了界面相关的部分。第一段说明 28 条窗口是怎么来的，第二段是剪枝的核心，第三段是 MCTS 的一次循环。</p>
+        <p class="eyebrow">08 / 收束</p>
+        <h2>这一页，其实只讲了一条路</h2>
+        <p>按顺序摆开，前面那些实验不是四个并列的算法，而是一条被规模逼出来的路：每算不完一次，就换一种不那么精确、但算得完的办法。</p>
       </div>
 
-      <div class="code-head">
-        <h3>一、28 条窗口与评估函数</h3>
-        <span>evaluate.js</span>
+      <p class="eyebrow" style="margin-top:22px">路线图 · 五站</p>
+
+      <div class="road" style="margin-top:12px">
+        <a class="road__item" href="#intro">
+          <span class="road__n">01 穷举</span>
+          <b>把整棵树算完</b>
+          <p>5×5 五层一共 637 万个局面，浏览器里跑得动。</p>
+          <em>围棋 10^360，这条路走不通</em>
+        </a>
+        <span class="road__arrow" aria-hidden="true">→</span>
+        <a class="road__item" href="#evalf">
+          <span class="road__n">02 截断</span>
+          <b>只算几层，剩下的打分</b>
+          <p>没下完的棋局交给评估函数，用一个分数代表好坏。</p>
+          <em>代价：看得更远这件事没了</em>
+        </a>
+        <span class="road__arrow" aria-hidden="true">→</span>
+        <a class="road__item" href="#prune">
+          <span class="road__n">03 剪枝</span>
+          <b>剪掉不影响结果的分支</b>
+          <p>同一个局面、同样深度，开不开剪枝选出的着法一样，节点数差好几倍。</p>
+          <em>代价：没有，只是少算了</em>
+        </a>
+        <span class="road__arrow" aria-hidden="true">→</span>
+        <a class="road__item" href="#mcts">
+          <span class="road__n">04 模拟</span>
+          <b>随机下完，用胜率代替分数</b>
+          <p>围棋写不出评估函数，就让双方乱下到终局，赢的次数多的点更好。</p>
+          <em>代价：每一手的判断变糙</em>
+        </a>
+        <span class="road__arrow" aria-hidden="true">→</span>
+        <a class="road__item" href="#mcts">
+          <span class="road__n">05 网络</span>
+          <b>两个网络把口子收住</b>
+          <p>策略网络缩小候选，价值网络代替模拟，才跑得动围棋。</p>
+          <em>代价：说不清每一步为什么</em>
+        </a>
       </div>
-<pre><code><span class="c">// 5×5 棋盘上所有长度 4 的线段：横 10、竖 10、斜 8，共 28 条</span>
-const LINES = [];
-for (let r = 0; r &lt; 5; r++) {
-  for (let c = 0; c &lt; 5; c++) {
-    if (c &lt;= 1) LINES.push([r*5+c, r*5+c+1, r*5+c+2, r*5+c+3]);
-    if (r &lt;= 1) LINES.push([r*5+c, (r+1)*5+c, (r+2)*5+c, (r+3)*5+c]);
-    if (r &lt;= 1 &amp;&amp; c &lt;= 1) LINES.push([r*5+c, (r+1)*5+c+1, (r+2)*5+c+2, (r+3)*5+c+3]);
-    if (r &lt;= 1 &amp;&amp; c &gt;= 3) LINES.push([r*5+c, (r+1)*5+c-1, (r+2)*5+c-2, (r+3)*5+c-3]);
-  }
-}
 
-function evaluate(s, me) {
-  const opp = 3 - me;
-  let score = 0;
-  for (const L of LINES) {
-    let mine = 0, theirs = 0;
-    for (const i of L) {
-      if (s[i] === me) mine++;
-      else if (s[i] === opp) theirs++;
-    }
-    if (theirs === 0)      score += [0, 1, 10, 100][mine];   <span class="c">// 自己的形状</span>
-    else if (mine === 0)   score -= [0, 1, 12, 120][theirs]; <span class="c">// 对手的形状，扣得重一点</span>
-  }
-  return score;
-}</code></pre>
-
-      <div class="code-head">
-        <h3>二、Alpha-Beta 的核心就是一个 break</h3>
-        <span>alphabeta.js</span>
-      </div>
-<pre><code>function node(depth, alpha, beta, side) {
-  if (depth === 0) return evaluate(board, ME);      <span class="c">// 到深度了，交给评估函数</span>
-
-  let best = side === ME ? -INF : INF;
-  for (const m of orderedMoves(side)) {             <span class="c">// 先试看起来好的着法</span>
-    board[m] = side;
-    const v = isWin(m, side)
-      ? (side === ME ? WIN : -WIN)                  <span class="c">// 直接连成四个</span>
-      : node(depth - 1, alpha, beta, 3 - side);
-    board[m] = 0;                                    <span class="c">// 撤销，状态复原</span>
-
-    if (side === ME) { best = Math.max(best, v); alpha = Math.max(alpha, best); }
-    else             { best = Math.min(best, v); beta  = Math.min(beta,  best); }
-
-    if (beta &lt;= alpha) { pruned++; break; }          <span class="c">// 这个节点剩下的兄弟不用看了</span>
-  }
-  return best;
-}</code></pre>
-
-      <div class="code-head">
-        <h3>三、MCTS 一次循环</h3>
-        <span>mcts.js</span>
-      </div>
-<pre><code>for (let i = 0; i &lt; ITERATIONS; i++) {
-  let n = root;
-
-  <span class="c">// 1 选择：沿着 UCB1 最大的子节点往下</span>
-  while (n.untried.length === 0 &amp;&amp; n.children.length) {
-    n = n.children.reduce((a, b) =&gt; ucb1(b) &gt; ucb1(a) ? b : a);
-  }
-
-  <span class="c">// 2 扩展：拿一个没试过的着法建新节点</span>
-  if (n.untried.length) n = expand(n);
-
-  <span class="c">// 3 模拟：双方随机落子，直到分出胜负</span>
-  const winner = randomPlayout(n.state, n.toMove);
-
-  <span class="c">// 4 回传：路径上每个节点的统计量都更新</span>
-  for (let k = n; k; k = k.parent) {
-    k.n++;
-    if (winner !== 0 &amp;&amp; winner === k.mover) k.w++;
-  }
-}
-
-<span class="c">// 最后挑访问次数最多的子节点，而不是胜率最高的</span>
-const best = root.children.reduce((a, b) =&gt; b.n &gt; a.n ? b : a);</code></pre>
-
-      <p class="panel__note" style="max-width:780px">最后一行值得留意：MCTS 选的是访问次数最多的着法，不是胜率最高的。胜率高的点如果只被试过两次，那个 100% 不可信；访问次数本身就是置信度的度量。</p>
+      <p class="panel__note" style="max-width:820px;margin-top:18px">整条路读下来有个规律：越往后，方法越不像“算出正确答案”，越像“用大量不精确的尝试逼近正确答案”。这不是退步，是规模逼出来的唯一选择。</p>
 
       <div class="closing">
         <p class="eyebrow" style="color:rgba(242,240,234,.5)">收束</p>
-        <h3>三句话</h3>
-        <p><b>1. 搜索就是摆分支。</b>极小极大只是给「怎么摆、怎么往上传」定了规则：自己那一层取最大，对手那一层取最小。深度决定它能看到多远，评估函数决定它看不远时判断得准不准。</p>
-        <p><b>2. 剪枝省的是计算，不是答案。</b>同一局面、同一深度，开不开剪枝选出来的着法一样，只是节点数差几倍。它把可搜索的深度大约翻了一倍，但没有改变围棋分支太多这个事实。</p>
-        <p><b>3. 围棋换了另一条路。</b>评估函数写不出来，就用随机模拟下到终局；模拟太慢太糙，就用策略网络缩小候选、用价值网络代替模拟。这三步加起来，才是 AlphaGo 能赢的原因。</p>
+        <h3>这页只想说明一件事</h3>
+        <p><b>1. 起点是精确，但精确很快就用不起了。</b>5×5 能算到底，所以第 03 节能让你看见“正确答案”长什么样：每个空点值多少分，全算出来。围棋永远没有这一天，精确答案从一开始就不可得。</p>
+        <p><b>2. 后面的方法全在做交易。</b>用评估函数换深度，用剪枝换更深的搜索（这笔不亏，结果不变），用随机模拟换掉写不出来的评估，用两个网络换掉下不完的终局。每一次都在放弃一点确定性，换“算得完”。</p>
+        <p><b>3. AlphaGo 赢的不是某一招，是这几笔交易叠起来。</b>策略网络、价值网络、MCTS 单独拿出来都不强，接在一起才成立。记住四个名字没什么用，能说清每一笔换掉了什么才有用。</p>
         <p style="margin-top:22px"><a class="btn" href="./index.html">← 作业列表</a></p>
       </div>
     </div>
