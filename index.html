@@ -5,10 +5,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>课程作业 · 人工智能概论</title>
-  <meta name="description" content="人工智能概论的课程作业主页：作业一（个人作品集网站）、作业二（MLP 学习参数的实现与可视化），后续作业也会补在这里。">
+  <meta name="description" content="人工智能概论的课程作业主页：作业一（个人作品集网站）、作业二（MLP 学习参数的实现与可视化）、作业三（极小极大与 MCTS 的对弈实验）。">
   <meta property="og:type" content="website">
   <meta property="og:title" content="课程作业 · 人工智能概论">
-  <meta property="og:description" content="作业一：个人作品集网站；作业二：MLP 学习参数的实现与可视化。">
+  <meta property="og:description" content="作业一：个人作品集网站；作业二：MLP 学习参数的实现与可视化；作业三：从极小极大到 MCTS 的对弈实验。">
   <style>
     /* === Font faces === */
     @font-face {
@@ -368,7 +368,7 @@
       <h1 class="hero__title">课程<br>作业</h1>
       <p class="hero__lead">每份作业一个入口，点进去就是完整内容。以后老师再布置新的，也会继续补在这一页。</p>
       <div class="hero__meta">
-        <span class="chip chip--dark">2 份已完成</span>
+        <span class="chip chip--dark">3 份已完成</span>
         <span class="chip chip--dark">持续更新</span>
         <span class="chip chip--dark">静态页面 · 无外部依赖</span>
       </div>
@@ -382,6 +382,7 @@
       <div class="nav__links">
         <a href="./portfolio.html">作业一</a>
         <a href="./mlp.html">作业二</a>
+        <a href="./gomoku.html">作业三</a>
       </div>
     </div>
   </nav>
@@ -427,11 +428,26 @@
             <span class="hw-item__go">打开作业 →</span>
           </a>
 
-          <div class="hw-item hw-item--empty" data-reveal>
+          <a class="hw-item" href="./gomoku.html" data-reveal>
             <div class="hw-item__idx">03<span>Assignment</span></div>
             <div>
+              <h3>第三次作业 · 电脑怎么下棋：从极小极大到 MCTS</h3>
+              <p>在 5×5 连四棋盘上把搜索拆开看：极小极大怎么取大取小、评估函数怎么写、Alpha-Beta 剪掉的分支为什么不影响结果、真实 MCTS 怎么靠随机模拟代替评估，以及这套思路怎么走到 AlphaGo。</p>
+              <div class="hw-item__tags">
+                <span class="chip">5×5 连四</span>
+                <span class="chip">极小极大 + Alpha-Beta</span>
+                <span class="chip">真实 MCTS</span>
+                <span class="chip">可直接对弈</span>
+              </div>
+            </div>
+            <span class="hw-item__go">打开作业 →</span>
+          </a>
+
+          <div class="hw-item hw-item--empty" data-reveal>
+            <div class="hw-item__idx">04<span>Assignment</span></div>
+            <div>
               <h3>下一篇作业</h3>
-              <p>等老师布置后补在这里，格式和上面两份一致。</p>
+              <p>等老师布置后补在这里，格式和上面几份一致。</p>
             </div>
           </div>
         </div>
